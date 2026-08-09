@@ -9,9 +9,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   INVOICE_STATUSES,
+  daysOverdue,
   effectiveInvoiceStatus,
   formatCents,
   isInvoiceStatus,
+  summarizeInvoiceAging,
 } from "@/lib/admin/client-ops";
 import { listInvoices } from "@/lib/admin/client-ops-queries";
 import { isAiEnabled } from "@/lib/ai";
@@ -34,6 +36,7 @@ export default async function AdminBillingPage({
   const { rows, error } = await listInvoices({ status: statusFilter });
   const now = new Date();
   const coverEnabled = isAiEnabled();
+  const aging = summarizeInvoiceAging(rows, now);
   const visible = overdueOnly
     ? rows.filter((row) => effectiveInvoiceStatus(row, now) === "overdue")
     : rows;
@@ -79,6 +82,25 @@ export default async function AdminBillingPage({
         </p>
       ) : null}
 
+      {!error && rows.length > 0 ? (
+        <ul className="grid gap-3 sm:grid-cols-4">
+          {aging.map((bucket) => (
+            <li
+              key={bucket.key}
+              className="rounded-lg border border-border bg-card px-4 py-3"
+            >
+              <p className="text-sm text-muted-foreground">{bucket.label}</p>
+              <p className="mt-1 font-display text-2xl tracking-tight tabular-nums">
+                {formatCents(bucket.amountCents)}
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {bucket.count} open
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
       {visible.length === 0 && !error ? (
         <div className="space-y-2 rounded-lg border border-border bg-card px-4 py-5 text-sm">
           <p className="font-medium text-foreground">No invoices yet.</p>
@@ -114,6 +136,7 @@ export default async function AdminBillingPage({
       <ul className="space-y-3">
         {visible.map((invoice) => {
           const display = effectiveInvoiceStatus(invoice, now);
+          const overdueDays = daysOverdue(invoice, now);
           const needsCover =
             invoice.status === "sent" && !invoice.sent_emailed_at;
           return (
@@ -138,6 +161,11 @@ export default async function AdminBillingPage({
                     {invoice.due_at
                       ? ` · due ${new Date(invoice.due_at).toLocaleDateString()}`
                       : ""}
+                    {overdueDays !== null ? (
+                      <span className="text-destructive">
+                        {` · ${overdueDays}d overdue`}
+                      </span>
+                    ) : null}
                     <InvoicePdfLinks
                       externalUrl={invoice.external_url}
                       viewToken={invoice.view_token}

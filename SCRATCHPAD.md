@@ -1,10 +1,10 @@
 # Current state
 
 Goal: hybrid lead-gen activation (Approach C).
-Status: agent inbound cleanup shipped. Owner boxes open (Instantly / Listmonk / Places).
+Status: agent inbound cleanup shipped; admin visibility pack (pipeline, stale leads, invoice aging) shipped uncommitted. Owner boxes open (Instantly / Listmonk / Places).
 Current step: owner starts Instantly warmup + Listmonk drip; agent done for this wave.
 Next action: owner preflight; optional commit of agent changes.
-Updated: 2026-08-07
+Updated: 2026-08-09
 
 ## Plan
 
@@ -43,3 +43,5 @@ Updated: 2026-08-07
 - Admin outbound map: `/admin/outbound/map` (MapLibre + Places → lead pins; Berry AL). Spec `2026-08-08-admin-outbound-map-design.md`. Needs Places key on Vercel + mig 009.
 - Implemented inbound cleanup: templates, contact route dual-notify, success Calendly CTA, Umami helper, deleted AvailabilityWidget.
 - Audits: activation gap not tooling gap; dual DNC remains manual for pilot.
+- Admin visibility pack (2026-08-09): pipeline funnel strip + stale-leads panel on `/admin` home (`src/lib/admin/pipeline.ts`); invoice aging buckets + per-row days-overdue on `/admin/billing` (`daysOverdue`/`summarizeInvoiceAging` in `client-ops.ts`). Pure reads, no migrations. 233/233 tests, type-check + build clean. Uncommitted.
+- Env note: vitest needed arm64 rolldown binding dropped into `node_modules/@rolldown/binding-darwin-arm64` (install fetched x64 only); reinstalls may need it again.
