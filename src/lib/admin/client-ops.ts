@@ -21,6 +21,16 @@ export const INVOICE_STATUSES = [
 
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
+export const QUOTE_STATUSES = [
+  "draft",
+  "sent",
+  "accepted",
+  "expired",
+  "void",
+] as const;
+
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
 export const ASSET_TYPES = [
   "website",
   "app",
@@ -75,6 +85,10 @@ export function isBillingModel(value: string): value is BillingModel {
 
 export function isInvoiceStatus(value: string): value is InvoiceStatus {
   return isOneOf(INVOICE_STATUSES, value);
+}
+
+export function isQuoteStatus(value: string): value is QuoteStatus {
+  return isOneOf(QUOTE_STATUSES, value);
 }
 
 export function isAssetType(value: string): value is AssetType {

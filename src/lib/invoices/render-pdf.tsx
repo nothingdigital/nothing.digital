@@ -21,6 +21,8 @@ export type InvoicePdfInput = {
   clientName: string;
   clientEmail: string;
   clientCompany: string | null;
+  kind?: "invoice" | "quote";
+  expires_at?: string | null;
 };
 
 const styles = StyleSheet.create({
@@ -99,12 +101,18 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function InvoicePdfDocument({ invoice }: { invoice: InvoicePdfInput }) {
+  const kind = invoice.kind ?? "invoice";
+  const isQuote = kind === "quote";
+  const heading = isQuote
+    ? `Quote ${invoice.number}`
+    : `Invoice ${invoice.number}`;
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
         <Text style={styles.brand}>Nothing.Digital</Text>
         <Text style={styles.muted}>Premium digital services</Text>
-        <Text style={styles.heading}>Invoice {invoice.number}</Text>
+        <Text style={styles.heading}>{heading}</Text>
 
         <Row
           label="Bill to"
@@ -113,7 +121,12 @@ function InvoicePdfDocument({ invoice }: { invoice: InvoicePdfInput }) {
         <Row label="Title" value={invoice.title} />
         <Row label="Status" value={invoice.status} />
         <Row label="Issued" value={formatDate(invoice.issued_at)} />
-        <Row label="Due" value={formatDate(invoice.due_at)} />
+        <Row
+          label={isQuote ? "Expires" : "Due"}
+          value={formatDate(
+            isQuote ? (invoice.expires_at ?? null) : invoice.due_at,
+          )}
+        />
 
         <Text style={styles.amount}>
           {formatCents(invoice.amount_cents, invoice.currency)}

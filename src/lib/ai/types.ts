@@ -38,3 +38,13 @@ export const outboundPersonalizationSchema = z.object({
 export type OutboundPersonalization = z.infer<
   typeof outboundPersonalizationSchema
 >;
+
+export const newsletterCampaignDraftSchema = z.object({
+  subject: z.string().min(1).max(200),
+  htmlBody: z.string().min(1).max(20000),
+  preheader: z.string().max(280).optional(),
+});
+
+export type NewsletterCampaignDraft = z.infer<
+  typeof newsletterCampaignDraftSchema
+>;

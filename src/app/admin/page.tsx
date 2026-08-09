@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { LoopList, RecentlyClosedLoops } from "@/components/admin/loop-list";
 import { OpsBriefPanel } from "@/components/admin/ops-brief-panel";
+import { UmamiStatsPanel } from "@/components/admin/umami-stats-panel";
 import { listClients } from "@/lib/admin/client-ops-queries";
 import { loadTodayLoopCollection } from "@/lib/admin/loops/load-today";
 import { listLeadCandidates } from "@/lib/admin/outbound/queries";
@@ -181,6 +182,8 @@ export default async function AdminIndexPage() {
           </ul>
         </section>
       ) : null}
+
+      <UmamiStatsPanel />
 
       <section className="space-y-3">
         <h3 className="text-sm font-medium text-muted-foreground">Glance</h3>

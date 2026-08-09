@@ -4,12 +4,16 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin/auth";
+import { draftNewsletterFromKb, isAiEnabled } from "@/lib/ai";
+import { aiDraftError, guardAdminAiDraft } from "@/lib/ai/admin-guard";
+import { createDraftCampaign } from "@/lib/listmonk-campaigns";
 import {
   acknowledgePage,
   addAttachment,
   createFolder,
   createPage,
   deleteNode,
+  getPageById,
   importPageFromFile,
   renameNode,
   restoreVersionToDraft,
@@ -247,4 +251,52 @@ export async function setRequiresAckAction(formData: FormData): Promise<void> {
 
   if (error) throw new Error(error.message);
   revalidateDocs(pageId);
+}
+
+export async function draftNewsletterFromKbAction(pageId: string) {
+  const user = await requireAdmin();
+
+  if (!isAiEnabled()) {
+    return { ok: false as const, error: "AI drafts are disabled." };
+  }
+
+  const gated = await guardAdminAiDraft("newsletter", user);
+  if (!gated.ok) return gated;
+
+  const { row, error } = await getPageById(pageId);
+  if (error) {
+    return { ok: false as const, error };
+  }
+  if (!row) {
+    return { ok: false as const, error: "Page not found." };
+  }
+  if (row.status !== "approved") {
+    return {
+      ok: false as const,
+      error: "Only approved pages can be repurposed into a newsletter.",
+    };
+  }
+
+  try {
+    const draft = await draftNewsletterFromKb({
+      title: row.node.title,
+      body: row.body,
+    });
+
+    const listmonk = await createDraftCampaign({
+      subject: draft.subject,
+      htmlBody: draft.htmlBody,
+      preheader: draft.preheader,
+    });
+
+    return {
+      ok: true as const,
+      subject: draft.subject,
+      htmlBody: draft.htmlBody,
+      listmonkOk: listmonk.ok,
+      ...(listmonk.ok ? {} : { listmonkError: listmonk.error }),
+    };
+  } catch (err) {
+    return { ok: false as const, error: aiDraftError(err) };
+  }
 }

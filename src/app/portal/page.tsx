@@ -4,10 +4,15 @@ import { redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { listClientDocuments } from "@/lib/documents/queries";
-import { listClientInvoices } from "@/lib/admin/client-ops-queries";
+import {
+  listClientInvoices,
+  listClientAssets,
+  listClientWorkItems,
+} from "@/lib/admin/client-ops-queries";
 import { effectiveInvoiceStatus, formatCents } from "@/lib/admin/client-ops";
 import { getPortalClient } from "@/lib/portal/session";
 import { signOutPortal } from "@/app/portal/login/actions";
+import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Client portal",
@@ -44,10 +49,18 @@ export default async function PortalPage() {
     );
   }
 
-  const [invoicesResult, documentsResult] = await Promise.all([
-    listClientInvoices(client.id),
-    listClientDocuments(client.id),
-  ]);
+  // ponytail: no pagination — portal lists are expected to be small and read-only
+  const [invoicesResult, documentsResult, assetsResult, workResult] =
+    await Promise.all([
+      listClientInvoices(client.id),
+      listClientDocuments(client.id),
+      listClientAssets(client.id),
+      listClientWorkItems(client.id),
+    ]);
+
+  const activeWorkItems = workResult.rows.filter(
+    (item) => item.status !== "done",
+  );
 
   return (
     <main className="mx-auto max-w-3xl space-y-8 px-4 py-12">
@@ -164,6 +177,80 @@ export default async function PortalPage() {
                 ) : (
                   "No file"
                 )}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">Assets</h2>
+        {assetsResult.error ? (
+          <p className="text-sm text-destructive">{assetsResult.error}</p>
+        ) : null}
+        {assetsResult.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No assets yet.</p>
+        ) : null}
+        <ul className="space-y-3">
+          {assetsResult.rows.map((asset) => (
+            <li
+              key={asset.id}
+              className="rounded-lg border border-border px-4 py-3"
+            >
+              <p className="font-medium">
+                {asset.name}{" "}
+                <span className="text-sm font-normal text-muted-foreground">
+                  · {asset.type} · {asset.env} · {asset.status}
+                  {asset.managed_by_us ? " · managed by us" : null}
+                </span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {asset.url ? (
+                  <a
+                    href={asset.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    Open link
+                  </a>
+                ) : null}
+                {asset.url && asset.monitor_url ? " · " : null}
+                {asset.monitor_url ? (
+                  <a
+                    href={asset.monitor_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-primary underline-offset-4 hover:underline"
+                  >
+                    Monitor
+                  </a>
+                ) : null}
+                {!asset.url && !asset.monitor_url ? "No links" : null}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-medium">Work</h2>
+        {workResult.error ? (
+          <p className="text-sm text-destructive">{workResult.error}</p>
+        ) : null}
+        {activeWorkItems.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No active work.</p>
+        ) : null}
+        <ul className="space-y-3">
+          {activeWorkItems.map((item) => (
+            <li
+              key={item.id}
+              className="rounded-lg border border-border px-4 py-3"
+            >
+              <p className="font-medium">{item.title}</p>
+              <p className="text-sm text-muted-foreground">
+                {item.status} · {item.priority}
+                {item.due_at ? ` · Due ${formatDate(item.due_at)}` : null}
               </p>
             </li>
           ))}

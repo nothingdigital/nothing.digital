@@ -1,7 +1,7 @@
 import { getFromEmail } from "@/brand";
-import { getResendClient } from "@/lib/resend";
-import { invoiceSentEmailTemplate } from "@/lib/email/templates";
 import { formatCents } from "@/lib/admin/client-ops";
+import { documentSentEmailTemplate } from "@/lib/email/templates";
+import { getResendClient } from "@/lib/resend";
 
 export type InvoiceEmailPayload = {
   to: string;
@@ -39,12 +39,14 @@ export async function sendInvoiceSentEmail(
     subject:
       payload.subject?.trim() ||
       `Invoice ${payload.number} from Nothing.Digital`,
-    html: invoiceSentEmailTemplate({
+    html: documentSentEmailTemplate({
+      kind: "invoice",
       clientName: payload.clientName,
       number: payload.number,
       title: payload.title,
       amount,
-      due,
+      dateLabel: "Due",
+      date: due,
       viewUrl: payload.viewUrl,
       coverNote: payload.coverNote,
     }),

@@ -221,6 +221,63 @@ type Tables = {
     };
     Relationships: GenericRelationship[];
   };
+  quotes: {
+    Row: {
+      id: string;
+      client_id: string;
+      number: string;
+      title: string;
+      amount_cents: number;
+      currency: string;
+      status: string;
+      issued_at: string | null;
+      expires_at: string | null;
+      accepted_at: string | null;
+      notes: string | null;
+      storage_path: string | null;
+      view_token: string | null;
+      sent_emailed_at: string | null;
+      created_at: string;
+      updated_at: string;
+    };
+    Insert: {
+      id?: string;
+      client_id: string;
+      number: string;
+      title: string;
+      amount_cents: number;
+      currency?: string;
+      status?: string;
+      issued_at?: string | null;
+      expires_at?: string | null;
+      accepted_at?: string | null;
+      notes?: string | null;
+      storage_path?: string | null;
+      view_token?: string | null;
+      sent_emailed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Update: {
+      id?: string;
+      client_id?: string;
+      number?: string;
+      title?: string;
+      amount_cents?: number;
+      currency?: string;
+      status?: string;
+      issued_at?: string | null;
+      expires_at?: string | null;
+      accepted_at?: string | null;
+      notes?: string | null;
+      storage_path?: string | null;
+      view_token?: string | null;
+      sent_emailed_at?: string | null;
+      created_at?: string;
+      updated_at?: string;
+    };
+    Relationships: GenericRelationship[];
+  };
   client_assets: {
     Row: {
       id: string;
@@ -372,6 +429,9 @@ type Tables = {
       personalization: string | null;
       lat: number | null;
       lng: number | null;
+      exported_at: string | null;
+      sent_at: string | null;
+      replied_at: string | null;
       created_at: string;
       updated_at: string;
     };
@@ -396,6 +456,9 @@ type Tables = {
       personalization?: string | null;
       lat?: number | null;
       lng?: number | null;
+      exported_at?: string | null;
+      sent_at?: string | null;
+      replied_at?: string | null;
       created_at?: string;
       updated_at?: string;
     };
@@ -420,6 +483,9 @@ type Tables = {
       personalization?: string | null;
       lat?: number | null;
       lng?: number | null;
+      exported_at?: string | null;
+      sent_at?: string | null;
+      replied_at?: string | null;
       created_at?: string;
       updated_at?: string;
     };

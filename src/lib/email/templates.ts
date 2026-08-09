@@ -1,3 +1,4 @@
+import type { Loop } from "@/lib/admin/loops/types";
 import type { ContactInput } from "@/lib/validations/contact";
 
 function baseTemplate(title: string, body: string): string {
@@ -99,7 +100,7 @@ export function newsletterWelcomeEmailTemplate(): string {
   return baseTemplate("Welcome to Nothing.Digital", body);
 }
 
-function escapeHtml(value: string): string {
+export function escapeHtml(value: string): string {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -116,29 +117,34 @@ export function inboxReplyEmailTemplate(body: string): string {
   );
 }
 
-export function invoiceSentEmailTemplate(data: {
+export function documentSentEmailTemplate(data: {
+  kind: "invoice" | "quote";
   clientName: string;
   number: string;
   title: string;
   amount: string;
-  due: string | null;
+  dateLabel: string;
+  date: string | null;
   viewUrl: string;
   coverNote?: string | null;
 }): string {
-  const dueLine = data.due ? `<p><strong>Due:</strong> ${data.due}</p>` : "";
+  const dateLine = data.date
+    ? `<p><strong>${data.dateLabel}:</strong> ${data.date}</p>`
+    : "";
   const noteHtml = data.coverNote?.trim()
     ? `<div style="font-size:15px;line-height:1.5;margin:0 0 16px;">${escapeHtml(data.coverNote).replaceAll("\n", "<br />")}</div>`
-    : `<p>Your invoice is ready.</p>`;
+    : `<p>Your ${data.kind} is ready.</p>`;
+  const kindTitle = data.kind === "quote" ? "Quote" : "Invoice";
   const body = `
-    <h1 style="font-size: 20px; margin: 0 0 16px;">Invoice ${data.number}</h1>
+    <h1 style="font-size: 20px; margin: 0 0 16px;">${kindTitle} ${data.number}</h1>
     <p>Hi ${data.clientName},</p>
     ${noteHtml}
     <p><strong>Title:</strong> ${data.title}</p>
     <p><strong>Amount:</strong> ${data.amount}</p>
-    ${dueLine}
+    ${dateLine}
     <p style="margin-top: 24px;">
       <a href="${data.viewUrl}" style="display: inline-block; background: #111; color: #fff; padding: 10px 16px; border-radius: 6px; text-decoration: none;">
-        View invoice
+        View ${data.kind}
       </a>
     </p>
     <p style="margin-top: 16px; font-size: 13px; color: #555;">
@@ -146,7 +152,7 @@ export function invoiceSentEmailTemplate(data: {
     </p>
   `;
 
-  return baseTemplate(`Invoice ${data.number} — Nothing.Digital`, body);
+  return baseTemplate(`${kindTitle} ${data.number} — Nothing.Digital`, body);
 }
 
 // ponytail: score-based day-0 only. Listmonk owns multi-touch for newsletter subs.
@@ -162,4 +168,71 @@ export function nurtureDay0EmailTemplate(
   `;
 
   return baseTemplate("Let's schedule a call — Nothing.Digital", body);
+}
+
+function formatDigestCount(value: number | null): string {
+  return value === null ? "—" : String(value);
+}
+
+export function opsDigestEmailTemplate(data: {
+  openLoops: Loop[];
+  glance: { inbox: number | null; overdue: number | null; work: number | null };
+  readyLeadCount: number;
+  dataError: string | null;
+  adminUrl: string;
+}): { html: string; text: string } {
+  const openCount = data.openLoops.length;
+  const openList = data.openLoops
+    .map(
+      (loop) =>
+        `<li style="margin-bottom: 8px;"><a href="${data.adminUrl}${loop.href}" style="color: #4f46e5; text-decoration: none; font-weight: 500;">${loop.title}</a><br /><span style="font-size: 13px; color: #666;">${loop.detail}</span></li>`,
+    )
+    .join("");
+
+  const errorBanner = data.dataError
+    ? `<div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 16px; margin: 0 0 24px; color: #991b1b; font-size: 14px;"><strong>Data error:</strong> ${escapeHtml(data.dataError)}</div>`
+    : "";
+
+  const htmlBody = `
+    <h1 style="font-size: 24px; margin: 0 0 8px; color: #111;">Daily ops digest</h1>
+    <p style="font-size: 16px; color: #475569; margin: 0 0 24px;">${openCount} open loop${openCount === 1 ? "" : "s"} need${openCount === 1 ? "s" : ""} attention today.</p>
+    ${errorBanner}
+    <div style="background: #f8fafc; border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+      <p style="font-size: 14px; font-weight: 600; color: #334155; margin: 0 0 12px;">Open loops</p>
+      ${openCount > 0 ? `<ul style="margin: 0; padding-left: 20px; color: #333; font-size: 14px;">${openList}</ul>` : `<p style="margin: 0; font-size: 14px; color: #64748b;">All caught up.</p>`}
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px;">
+      <div style="background: #f8fafc; border-radius: 8px; padding: 16px; text-align: center;">
+        <p style="font-size: 12px; color: #64748b; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px;">New inbox</p>
+        <p style="font-size: 28px; font-weight: 700; color: #111; margin: 0;">${formatDigestCount(data.glance.inbox)}</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 16px; text-align: center;">
+        <p style="font-size: 12px; color: #64748b; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px;">Overdue invoices</p>
+        <p style="font-size: 28px; font-weight: 700; color: #111; margin: 0;">${formatDigestCount(data.glance.overdue)}</p>
+      </div>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 16px; text-align: center;">
+        <p style="font-size: 12px; color: #64748b; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px;">Open work</p>
+        <p style="font-size: 28px; font-weight: 700; color: #111; margin: 0;">${formatDigestCount(data.glance.work)}</p>
+      </div>
+    </div>
+    <div style="background: #f8fafc; border-radius: 8px; padding: 16px; margin-bottom: 24px;">
+      <p style="font-size: 12px; color: #64748b; margin: 0 0 4px; text-transform: uppercase; letter-spacing: 0.5px;">Ready outbound leads</p>
+      <p style="font-size: 28px; font-weight: 700; color: #111; margin: 0;">${data.readyLeadCount}</p>
+    </div>
+    <a href="${data.adminUrl}/admin" style="display: inline-block; background: #4f46e5; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open admin</a>
+  `;
+
+  const openText = data.openLoops
+    .map(
+      (loop) =>
+        `• ${loop.title}\n  ${loop.detail}\n  ${data.adminUrl}${loop.href}`,
+    )
+    .join("\n\n");
+
+  const text = `Daily ops digest — Nothing.Digital\n\n${openCount} open loop${openCount === 1 ? "" : "s"} need${openCount === 1 ? "s" : ""} attention today.\n\n${data.dataError ? `Data error: ${data.dataError}\n\n` : ""}Open loops:\n${openCount > 0 ? openText : "All caught up."}\n\nGlance:\n- New inbox: ${formatDigestCount(data.glance.inbox)}\n- Overdue invoices: ${formatDigestCount(data.glance.overdue)}\n- Open work: ${formatDigestCount(data.glance.work)}\n\nReady outbound leads: ${data.readyLeadCount}\n\nOpen admin: ${data.adminUrl}/admin`;
+
+  return {
+    html: baseTemplate("Daily ops digest — Nothing.Digital", htmlBody),
+    text,
+  };
 }

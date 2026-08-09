@@ -8,15 +8,19 @@ import {
   updateInvoiceStatusAction,
   updateWorkItemStatusAction,
 } from "@/app/admin/clients/actions";
+import { updateQuoteStatusAction } from "@/app/admin/quotes/actions";
 import {
   ASSET_STATUSES,
   INVOICE_STATUSES,
+  QUOTE_STATUSES,
   WORK_STATUSES,
   isAssetStatus,
   isInvoiceStatus,
+  isQuoteStatus,
   isWorkStatus,
   type AssetStatus,
   type InvoiceStatus,
+  type QuoteStatus,
   type WorkStatus,
 } from "@/lib/admin/client-ops";
 
@@ -74,6 +78,29 @@ export function InvoiceStatusSelect({
       ariaLabel="Invoice status"
       onChange={async (next) => {
         await updateInvoiceStatusAction(id, next as InvoiceStatus, clientId);
+        router.refresh();
+      }}
+    />
+  );
+}
+
+export function QuoteStatusSelect({
+  id,
+  status,
+  clientId,
+}: {
+  id: string;
+  status: string;
+  clientId?: string;
+}) {
+  const router = useRouter();
+  return (
+    <StatusSelect
+      value={isQuoteStatus(status) ? status : "draft"}
+      options={QUOTE_STATUSES}
+      ariaLabel="Quote status"
+      onChange={async (next) => {
+        await updateQuoteStatusAction(id, next as QuoteStatus, clientId);
         router.refresh();
       }}
     />

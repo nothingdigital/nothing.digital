@@ -4,9 +4,11 @@ import type { z } from "zod";
 import {
   inboxDraftSchema,
   invoiceCoverSchema,
+  newsletterCampaignDraftSchema,
   opsBriefSchema,
   type InboxDraft,
   type InvoiceCoverDraft,
+  type NewsletterCampaignDraft,
   type OpsBrief,
 } from "@/lib/ai/types";
 import {
@@ -86,6 +88,15 @@ Rules:
 - coverNote is plain text (2–5 short paragraphs max).
 - subject like "Invoice {number} from Nothing.Digital" unless a clearer variant fits.`;
 
+const newsletterFromKbSystemPrompt = `You turn an approved Nothing.Digital KB page into a warm, concise newsletter campaign.
+Rules:
+- Use only the facts and offers in the page. Do not invent pricing, discounts, deadlines, or services.
+- Write like the founder: direct, professional, human. No buzzword soup, no emoji.
+- Keep it concise: one strong opening, the core takeaway, and a soft CTA (reply, read more, book a call).
+- subject is the email subject line.
+- htmlBody is the full HTML body (safe, simple markup: headings, paragraphs, maybe a link). Do not include <html> or <body> tags.
+- preheader is an optional one-line preview text.`;
+
 export async function draftInboxReply(submission: {
   name: string;
   email: string;
@@ -129,5 +140,19 @@ export async function draftInvoiceCoverNote(
     prompt: formatInvoiceCoverInput(facts),
     schema: invoiceCoverSchema,
     empty: "Model returned no invoice cover.",
+  });
+}
+
+export async function draftNewsletterFromKb(page: {
+  title: string;
+  body: string;
+}): Promise<NewsletterCampaignDraft> {
+  return draftObject({
+    system: newsletterFromKbSystemPrompt,
+    prompt: [`KB page title: ${page.title}`, `KB page body:`, page.body].join(
+      "\n",
+    ),
+    schema: newsletterCampaignDraftSchema,
+    empty: "Model returned no newsletter draft.",
   });
 }

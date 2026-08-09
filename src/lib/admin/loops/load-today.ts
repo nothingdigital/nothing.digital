@@ -17,6 +17,8 @@ export type TodayLoopsResult = {
     overdue: number | null;
     work: number | null;
   };
+  /** Ready + approved outbound leads surfaced by the outbound cadence loop. */
+  readyLeadCount: number;
 };
 
 export async function loadTodayLoopCollection(): Promise<TodayLoopsResult> {
@@ -73,5 +75,6 @@ export async function loadTodayLoopCollection(): Promise<TodayLoopsResult> {
         : selectOverdueInvoices(invoices.rows, now).length,
       work: work.error ? null : work.rows.length,
     },
+    readyLeadCount,
   };
 }

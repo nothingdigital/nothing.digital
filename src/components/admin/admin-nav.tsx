@@ -17,6 +17,7 @@ const links: {
   { href: "/admin/outbound", label: "Outbound", module: "outbound" },
   { href: "/admin/clients", label: "Clients", module: "clients" },
   { href: "/admin/billing", label: "Billing", module: "billing" },
+  { href: "/admin/quotes", label: "Quotes", module: "billing" },
   { href: "/admin/work", label: "Work", module: "work" },
   { href: "/admin/newsletter", label: "Newsletter", module: "newsletter" },
   { href: "/admin/health", label: "Health", module: "health" },

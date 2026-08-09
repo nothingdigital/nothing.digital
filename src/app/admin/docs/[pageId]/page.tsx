@@ -27,6 +27,7 @@ import {
   setRequiresAckAction,
   transitionStatusAction,
 } from "../actions";
+import { KbNewsletterDraftPanel } from "@/components/admin/kb-newsletter-draft-panel";
 
 export const metadata: Metadata = {
   title: "Doc page",
@@ -184,6 +185,10 @@ export default async function AdminDocPage({
           </form>
         ))}
       </div>
+
+      {page.status === "approved" ? (
+        <KbNewsletterDraftPanel pageId={pageId} />
+      ) : null}
 
       <form action={setRequiresAckAction} className="flex items-center gap-2">
         <input type="hidden" name="page_id" value={pageId} />

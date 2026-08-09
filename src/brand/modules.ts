@@ -47,6 +47,7 @@ export function moduleForAdminPath(pathname: string): ModuleId | null {
   if (pathname.startsWith("/admin/outbound")) return "outbound";
   if (pathname.startsWith("/admin/clients")) return "clients";
   if (pathname.startsWith("/admin/billing")) return "billing";
+  if (pathname.startsWith("/admin/quotes")) return "billing";
   if (pathname.startsWith("/admin/work")) return "work";
   if (pathname.startsWith("/admin/newsletter")) return "newsletter";
   if (pathname.startsWith("/admin/health")) return "health";

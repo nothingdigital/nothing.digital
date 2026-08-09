@@ -1,6 +1,10 @@
 import { escapeCsvField } from "@/lib/admin/newsletter-csv";
 
+import { isBlockedByDnc } from "./map-lead";
+import { listDoNotContact } from "./queries";
+
 export type InstantlyExportLead = {
+  id?: string;
   email: string | null;
   name: string;
   website: string | null;
@@ -21,10 +25,27 @@ const HEADER =
   "email,companyName,website,phone,city,score,reasons,personalization";
 
 /** Instantly-friendly subset — mirrors scripts/lead-finder/csv.ts */
-export function buildInstantlyCsv(leads: InstantlyExportLead[]): string {
+export async function buildInstantlyCsv(leads: InstantlyExportLead[]): Promise<{
+  csv: string;
+  skipped: number;
+  includedIds: string[];
+}> {
+  const dnc = await listDoNotContact();
+  const blocklist = new Set(
+    (dnc.rows ?? []).map((row) => row.email_or_domain.toLowerCase()),
+  );
+
   const lines = [HEADER];
+  let skipped = 0;
+  const includedIds: string[] = [];
+
   for (const lead of leads) {
     if (lead.status !== "approved" || !lead.email) continue;
+    if (isBlockedByDnc(blocklist, lead.email, lead.website)) {
+      skipped++;
+      continue;
+    }
+    if (lead.id) includedIds.push(lead.id);
     lines.push(
       [
         cell(lead.email),
@@ -38,7 +59,12 @@ export function buildInstantlyCsv(leads: InstantlyExportLead[]): string {
       ].join(","),
     );
   }
-  return `${lines.join("\n")}\n`;
+
+  if (skipped > 0) {
+    console.log(`[instantly-csv] skipped ${skipped} blocked lead(s)`);
+  }
+
+  return { csv: `${lines.join("\n")}\n`, skipped, includedIds };
 }
 
 export function countApprovedReady(leads: InstantlyExportLead[]): number {
