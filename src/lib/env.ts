@@ -97,6 +97,11 @@ export const env = {
       opt(z.string().uuid()),
       process.env.LISTMONK_LIST_UUID,
     ),
+    LISTMONK_LIST_ID: parseField(
+      "LISTMONK_LIST_ID",
+      opt(z.string().min(1)),
+      process.env.LISTMONK_LIST_ID,
+    ),
     LISTMONK_DASHBOARD_URL: parseField(
       "LISTMONK_DASHBOARD_URL",
       opt(z.string().url()),
@@ -146,6 +151,21 @@ export const env = {
       "AI_ENABLED",
       opt(z.string().min(1)),
       process.env.AI_ENABLED,
+    ),
+    UMAMI_API_KEY: parseField(
+      "UMAMI_API_KEY",
+      opt(z.string().min(1)),
+      process.env.UMAMI_API_KEY,
+    ),
+    CRON_SECRET: parseField(
+      "CRON_SECRET",
+      opt(z.string().min(1)),
+      process.env.CRON_SECRET,
+    ),
+    LISTMONK_API_KEY: parseField(
+      "LISTMONK_API_KEY",
+      opt(z.string().min(1)),
+      process.env.LISTMONK_API_KEY,
     ),
   },
 };

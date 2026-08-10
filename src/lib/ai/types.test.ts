@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   inboxDraftSchema,
   invoiceCoverSchema,
+  newsletterCampaignDraftSchema,
   opsBriefSchema,
   outboundPersonalizationSchema,
 } from "@/lib/ai/types";
@@ -75,5 +76,26 @@ describe("outboundPersonalizationSchema", () => {
 
   it("rejects lines that are too short", () => {
     expect(() => outboundPersonalizationSchema.parse({ line: "Hi" })).toThrow();
+  });
+});
+
+describe("newsletterCampaignDraftSchema", () => {
+  it("accepts subject + html body with optional preheader", () => {
+    const parsed = newsletterCampaignDraftSchema.parse({
+      subject: "This month at Nothing.Digital",
+      htmlBody: "<p>We shipped a faster way to plan projects.</p>",
+      preheader: "A quieter inbox, clearer roadmap.",
+    });
+    expect(parsed.subject.length).toBeGreaterThan(0);
+    expect(parsed.htmlBody.length).toBeGreaterThan(0);
+  });
+
+  it("rejects empty html body", () => {
+    expect(() =>
+      newsletterCampaignDraftSchema.parse({
+        subject: "Hello",
+        htmlBody: "",
+      }),
+    ).toThrow();
   });
 });

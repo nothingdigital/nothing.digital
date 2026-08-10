@@ -42,11 +42,7 @@ function contentDir(kind: "blog" | "portfolio"): string {
   return path.join(CONTENT_ROOT, kind);
 }
 
-export async function readMdxFile<T>(
-  kind: "blog" | "portfolio",
-  slug: string,
-): Promise<ParsedMdx<T>> {
-  const filePath = path.join(contentDir(kind), `${slug}.mdx`);
+async function parseMdxFile<T>(filePath: string): Promise<ParsedMdx<T>> {
   const source = await fs.readFile(filePath, "utf-8");
   const { content, data } = matter(source);
 
@@ -61,6 +57,24 @@ export async function readMdxFile<T>(
   };
 }
 
+export async function readMdxFile<T>(
+  kind: "blog" | "portfolio",
+  slug: string,
+): Promise<ParsedMdx<T>> {
+  const filePath = path.join(contentDir(kind), `${slug}.mdx`);
+  return parseMdxFile<T>(filePath);
+}
+
+export async function readRootMdxFile<T>(slug: string): Promise<ParsedMdx<T>> {
+  const filePath = path.join(CONTENT_ROOT, `${slug}.mdx`);
+  return parseMdxFile<T>(filePath);
+}
+
+export interface MdxFileInfo {
+  slug: string;
+  lastModified: Date;
+}
+
 export async function listMdxFiles(
   kind: "blog" | "portfolio",
 ): Promise<string[]> {
@@ -71,6 +85,32 @@ export async function listMdxFiles(
     return entries
       .filter((entry) => entry.endsWith(".mdx"))
       .map((entry) => entry.replace(/\.mdx$/, ""));
+  } catch {
+    return [];
+  }
+}
+
+export async function listMdxFilesWithDates(
+  kind: "blog" | "portfolio",
+): Promise<MdxFileInfo[]> {
+  const dir = contentDir(kind);
+
+  try {
+    const entries = await fs.readdir(dir);
+    const mdxEntries = entries.filter((entry) => entry.endsWith(".mdx"));
+
+    const files = await Promise.all(
+      mdxEntries.map(async (entry) => {
+        const filePath = path.join(dir, entry);
+        const stats = await fs.stat(filePath);
+        return {
+          slug: entry.replace(/\.mdx$/, ""),
+          lastModified: stats.mtime,
+        };
+      }),
+    );
+
+    return files;
   } catch {
     return [];
   }

@@ -7,6 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CLIENT_STATUSES, isClientStatus } from "@/lib/admin/client-ops";
 import { listClients } from "@/lib/admin/client-ops-queries";
+import { formatDate } from "@/lib/utils";
+
+function daysRemaining(endIso: string | null): number | null {
+  if (!endIso) return null;
+  const end = new Date(endIso);
+  if (Number.isNaN(end.getTime())) return null;
+  const now = new Date();
+  return Math.ceil((end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+}
 
 export const metadata: Metadata = {
   title: "Clients",
@@ -24,6 +33,9 @@ export default async function AdminClientsPage({
   const q = params.q?.trim() || undefined;
 
   const { rows, error } = await listClients({ status: statusFilter, q });
+
+  const foundingRows = rows.filter((row) => row.is_founding);
+  const foundingSlotsFilled = foundingRows.length;
 
   const querySuffix = q ? `&q=${encodeURIComponent(q)}` : "";
 
@@ -80,6 +92,46 @@ export default async function AdminClientsPage({
         </p>
       ) : null}
 
+      <div className="rounded-lg border border-border bg-card p-4">
+        <p className="text-sm font-medium text-muted-foreground">
+          Founding slots
+        </p>
+        <p className="mt-1 font-display text-3xl tracking-tight">
+          {foundingSlotsFilled}{" "}
+          <span className="text-muted-foreground">/ 2</span>
+        </p>
+      </div>
+
+      {foundingRows.length > 0 ? (
+        <div className="space-y-2">
+          <h3 className="text-sm font-medium">Founding clients</h3>
+          <ul className="space-y-2">
+            {foundingRows.map((row) => {
+              const remaining = daysRemaining(row.care_end);
+              return (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-card p-3"
+                >
+                  <div>
+                    <p className="font-medium">{row.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {row.care_start ? formatDate(row.care_start) : "—"} →{" "}
+                      {row.care_end ? formatDate(row.care_end) : "—"}
+                    </p>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {remaining !== null
+                      ? `${remaining} days remaining`
+                      : "No end date"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+
       {rows.length === 0 && !error ? (
         <p className="text-sm text-muted-foreground">No clients yet.</p>
       ) : null}
@@ -92,7 +144,14 @@ export default async function AdminClientsPage({
               className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40"
             >
               <div>
-                <p className="font-medium">{row.name}</p>
+                <p className="font-medium">
+                  {row.name}
+                  {row.is_founding ? (
+                    <Badge variant="default" className="ml-2 align-middle">
+                      Founding
+                    </Badge>
+                  ) : null}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   {row.company ? `${row.company} · ` : ""}
                   {row.primary_email}

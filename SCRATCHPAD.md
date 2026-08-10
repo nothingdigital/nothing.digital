@@ -1,10 +1,10 @@
 # Current state
 
-Goal: hybrid lead-gen activation (Approach C).
-Status: agent inbound cleanup shipped. Owner boxes open (Instantly / Listmonk / Places).
-Current step: owner starts Instantly warmup + Listmonk drip; agent done for this wave.
+Goal: hybrid lead-gen activation (Approach C) + admin ops leverage pack.
+Status: inbound cleanup + admin visibility pack + ops-leverage pack shipped uncommitted. Owner boxes open (Instantly / Listmonk / Places).
+Current step: owner applies migrations + env keys; starts Instantly warmup + Listmonk drip.
 Next action: owner preflight; optional commit of agent changes.
-Updated: 2026-08-07
+Updated: 2026-08-09
 
 ## Plan
 
@@ -43,3 +43,7 @@ Updated: 2026-08-07
 - Admin outbound map: `/admin/outbound/map` (MapLibre + Places → lead pins; Berry AL). Spec `2026-08-08-admin-outbound-map-design.md`. Needs Places key on Vercel + mig 009.
 - Implemented inbound cleanup: templates, contact route dual-notify, success Calendly CTA, Umami helper, deleted AvailabilityWidget.
 - Audits: activation gap not tooling gap; dual DNC remains manual for pilot.
+- Admin visibility pack (2026-08-09): pipeline funnel strip + stale-leads panel on `/admin` home (`src/lib/admin/pipeline.ts`); invoice aging buckets + per-row days-overdue on `/admin/billing` (`daysOverdue`/`summarizeInvoiceAging` in `client-ops.ts`). Pure reads, no migrations. 233/233 tests, type-check + build clean. Uncommitted.
+- Env note: vitest needed arm64 rolldown binding dropped into `node_modules/@rolldown/binding-darwin-arm64` (install fetched x64 only); reinstalls may need it again.
+- Implemented KB-to-newsletter repurposing in admin docs module (`src/lib/ai.ts`, `src/lib/listmonk-campaigns.ts`, `src/app/admin/docs/[pageId]/page.tsx`). AI HITL draft → Listmonk draft campaign; button shown only for approved pages.
+- Admin ops-leverage pack (2026-08-09): DNC/suppression manager (`/admin/outbound/suppression`) + DNC auto-filter on Instantly CSV export; outbound campaign tracker (`exported_at`/`sent_at`/`replied_at`) with manual mark-sent/replied; Umami stats panel on `/admin`; daily ops digest cron email (`/api/cron/daily-ops-digest` + `vercel.json`); quote/proposal generator (`/admin/quotes`, `quotes` table + PDF reuse); client portal polish (assets + active work); founding-client tracker on `/admin/clients`; KB-to-newsletter repurposing. 249/249 tests, type-check + build clean. Migrations to apply: `010_outbound_campaign_tracking.sql`, `011_quotes.sql`. Env keys to set: `UMAMI_API_KEY`, `CRON_SECRET`, `LISTMONK_API_KEY`.

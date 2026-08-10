@@ -60,7 +60,12 @@ export function PricingCalculator() {
           <p className="text-sm text-muted-foreground mt-1">{result.note}</p>
         </div>
         <Button asChild className="w-full">
-          <Link href={routes.contact}>Book scoping call for fixed quote</Link>
+          <Link
+            href={routes.contact}
+            data-umami-event="pricing_click:calculator"
+          >
+            Book scoping call for fixed quote
+          </Link>
         </Button>
       </div>
     </div>

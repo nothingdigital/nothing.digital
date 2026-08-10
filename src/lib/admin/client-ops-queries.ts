@@ -593,20 +593,18 @@ export async function deleteWorkItem(
   return { ok: true };
 }
 
-export async function nextInvoiceNumber(): Promise<{
-  number: string;
-  error: string | null;
-}> {
+async function nextDocumentNumber(
+  table: "invoices" | "quotes",
+  prefix: string,
+  fallback: string,
+): Promise<{ number: string; error: string | null }> {
   const supabase = getServiceRoleClient();
   if (!supabase) {
-    return { number: "INV-0001", error: "Supabase is not configured." };
+    return { number: fallback, error: "Supabase is not configured." };
   }
 
-  const year = new Date().getFullYear();
-  const prefix = `INV-${year}-`;
-
   const { data, error } = await supabase
-    .from("invoices")
+    .from(table)
     .select("number")
     .like("number", `${prefix}%`)
     .order("number", { ascending: false })
@@ -627,4 +625,20 @@ export async function nextInvoiceNumber(): Promise<{
     number: `${prefix}${String(next).padStart(4, "0")}`,
     error: null,
   };
+}
+
+export async function nextInvoiceNumber(): Promise<{
+  number: string;
+  error: string | null;
+}> {
+  const year = new Date().getFullYear();
+  return nextDocumentNumber("invoices", `INV-${year}-`, "INV-0001");
+}
+
+export async function nextQuoteNumber(): Promise<{
+  number: string;
+  error: string | null;
+}> {
+  const year = new Date().getFullYear();
+  return nextDocumentNumber("quotes", `Q-${year}-`, "Q-0001");
 }

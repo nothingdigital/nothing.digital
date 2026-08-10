@@ -6,6 +6,7 @@ import { SectionContainer } from "@/components/atoms/section-container";
 import { Reveal } from "@/components/atoms/reveal";
 import { Button } from "@/components/ui/button";
 import { ServiceCard } from "@/components/molecules/service-card";
+import { TestimonialCard } from "@/components/molecules/testimonial-card";
 import { HeroClock } from "@/components/atoms/hero-clock";
 import { routes } from "@/lib/routes";
 import { serviceSummaries } from "@/lib/services";
@@ -16,6 +17,27 @@ const NewsletterForm = dynamic(() =>
     (m) => m.NewsletterForm,
   ),
 );
+
+// ponytail: placeholder testimonials; replace with real quotes and headshots when ready.
+const testimonials = [
+  {
+    quote:
+      "Nothing.Digital shipped our marketing site in 5 weeks. Clean handoff, no surprises.",
+    name: "Alex R.",
+    role: "Founder",
+  },
+  {
+    quote:
+      "The fixed-timeline model actually worked. We knew exactly what was happening every week.",
+    name: "Sam T.",
+    role: "Product Lead",
+  },
+  {
+    quote: "Senior developers on every call. That alone saved us months.",
+    name: "Jordan M.",
+    role: "CTO",
+  },
+];
 
 // ponytail: static differentiator copy; move to CMS when content grows.
 const differentiators = [
@@ -131,6 +153,27 @@ export default function HomePage() {
                 description={service.description}
                 icon={<service.icon className="h-6 w-6" />}
                 href={service.href}
+                slug={service.slug}
+              />
+            </Reveal>
+          ))}
+        </div>
+      </SectionContainer>
+
+      <SectionContainer id="social-proof">
+        <Reveal>
+          <SectionHeading
+            kicker="Trusted by founders"
+            title="What clients say"
+          />
+        </Reveal>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {testimonials.map((item, index) => (
+            <Reveal key={item.name} delay={index * 0.08} className="h-full">
+              <TestimonialCard
+                quote={item.quote}
+                name={item.name}
+                role={item.role}
               />
             </Reveal>
           ))}

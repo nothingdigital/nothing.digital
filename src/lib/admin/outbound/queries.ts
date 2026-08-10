@@ -17,9 +17,25 @@ export const LEAD_CANDIDATE_STATUSES = [
   "suppressed",
 ] as const satisfies readonly LeadCandidateStatus[];
 
+export type CampaignStatusFilter = "exported" | "not_sent" | "sent" | "replied";
+
+export const CAMPAIGN_STATUS_FILTERS = [
+  "exported",
+  "not_sent",
+  "sent",
+  "replied",
+] as const satisfies readonly CampaignStatusFilter[];
+
+export function isCampaignStatusFilter(
+  value: string,
+): value is CampaignStatusFilter {
+  return (CAMPAIGN_STATUS_FILTERS as readonly string[]).includes(value);
+}
+
 export async function listLeadCandidates(filters?: {
   status?: LeadCandidateStatus;
   withGeo?: boolean;
+  campaign?: CampaignStatusFilter;
 }): Promise<{ rows: LeadCandidateRow[]; error: string | null }> {
   const supabase = getServiceRoleClient();
   if (!supabase) {
@@ -36,6 +52,22 @@ export async function listLeadCandidates(filters?: {
   }
   if (filters?.withGeo) {
     query = query.not("lat", "is", null).not("lng", "is", null);
+  }
+  if (filters?.campaign) {
+    switch (filters.campaign) {
+      case "exported":
+        query = query.not("exported_at", "is", null);
+        break;
+      case "not_sent":
+        query = query.not("exported_at", "is", null).is("sent_at", null);
+        break;
+      case "sent":
+        query = query.not("sent_at", "is", null);
+        break;
+      case "replied":
+        query = query.not("replied_at", "is", null);
+        break;
+    }
   }
 
   const { data, error } = await query;
@@ -265,4 +297,73 @@ export async function listDoNotContact(): Promise<{
 
   if (error) return { rows: [], error: error.message };
   return { rows: data ?? [], error: null };
+}
+
+export async function removeDoNotContact(
+  email_or_domain: string,
+): Promise<{ error: string | null }> {
+  const supabase = getServiceRoleClient();
+  if (!supabase) return { error: "Supabase is not configured." };
+
+  const value = email_or_domain.trim().toLowerCase();
+  if (!value) return { error: "Value required." };
+
+  const { error } = await supabase
+    .from("do_not_contact")
+    .delete()
+    .eq("email_or_domain", value);
+
+  return { error: error?.message ?? null };
+}
+
+export async function countLeadsByCampaignStatus(): Promise<{
+  exported: number;
+  sent: number;
+  replied: number;
+  error: string | null;
+}> {
+  const supabase = getServiceRoleClient();
+  if (!supabase) {
+    return {
+      exported: 0,
+      sent: 0,
+      replied: 0,
+      error: "Supabase is not configured.",
+    };
+  }
+
+  const [exported, sent, replied] = await Promise.all([
+    supabase
+      .from("lead_candidates")
+      .select("*", { count: "exact", head: true })
+      .not("exported_at", "is", null),
+    supabase
+      .from("lead_candidates")
+      .select("*", { count: "exact", head: true })
+      .not("sent_at", "is", null),
+    supabase
+      .from("lead_candidates")
+      .select("*", { count: "exact", head: true })
+      .not("replied_at", "is", null),
+  ]);
+
+  if (exported.error || sent.error || replied.error) {
+    return {
+      exported: 0,
+      sent: 0,
+      replied: 0,
+      error:
+        exported.error?.message ??
+        sent.error?.message ??
+        replied.error?.message ??
+        "Count failed.",
+    };
+  }
+
+  return {
+    exported: exported.count ?? 0,
+    sent: sent.count ?? 0,
+    replied: replied.count ?? 0,
+    error: null,
+  };
 }

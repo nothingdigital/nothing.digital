@@ -1,14 +1,13 @@
-import { randomBytes } from "node:crypto";
-
-import { getServiceRoleClient } from "@/lib/supabase/server";
 import type { InvoiceRow, ClientRow } from "@/lib/admin/client-ops-queries";
 import { renderInvoicePdf } from "@/lib/invoices/render-pdf";
+import { ensurePdf } from "@/lib/pdf/ensure-pdf";
 import {
   DOCUMENT_BUCKET,
   INVOICE_BUCKET,
+  QUOTE_BUCKET,
   downloadPrivatePdf,
-  uploadPrivatePdf,
 } from "@/lib/pdf/storage";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export type ViewableDoc = {
   title: string;
@@ -47,6 +46,27 @@ export async function resolveViewToken(
     };
   }
 
+  const { data: quote, error: quoteError } = await supabase
+    .from("quotes")
+    .select("number, title, storage_path")
+    .eq("view_token", token)
+    .maybeSingle();
+
+  if (quoteError) return { doc: null, error: quoteError.message };
+
+  if (quote?.storage_path) {
+    return {
+      doc: {
+        title: `Quote ${quote.number}`,
+        bucket: QUOTE_BUCKET,
+        storagePath: quote.storage_path,
+        downloadName: `${quote.number}.pdf`,
+        externalUrl: null,
+      },
+      error: null,
+    };
+  }
+
   const { data: document, error: documentError } = await supabase
     .from("documents")
     .select("title, storage_path, external_url")
@@ -80,73 +100,34 @@ export async function ensureInvoicePdf(invoiceId: string): Promise<
     }
   | { ok: false; error: string }
 > {
-  const supabase = getServiceRoleClient();
-  if (!supabase) {
-    return { ok: false, error: "Supabase is not configured." };
-  }
-
-  const { data: invoice, error } = await supabase
-    .from("invoices")
-    .select("*")
-    .eq("id", invoiceId)
-    .maybeSingle();
-
-  if (error) return { ok: false, error: error.message };
-  if (!invoice) return { ok: false, error: "Invoice not found." };
-
-  const { data: client, error: clientError } = await supabase
-    .from("clients")
-    .select("*")
-    .eq("id", invoice.client_id)
-    .maybeSingle();
-
-  if (clientError) return { ok: false, error: clientError.message };
-  if (!client) return { ok: false, error: "Client not found." };
-
-  if (invoice.storage_path && invoice.view_token) {
-    return {
-      ok: true,
-      invoice,
-      client,
-      viewToken: invoice.view_token,
-    };
-  }
-
-  const viewToken = invoice.view_token ?? randomBytes(24).toString("hex");
-  const pdfBytes = await renderInvoicePdf({
-    number: invoice.number,
-    title: invoice.title,
-    amount_cents: invoice.amount_cents,
-    currency: invoice.currency,
-    status: invoice.status,
-    issued_at: invoice.issued_at,
-    due_at: invoice.due_at,
-    notes: invoice.notes,
-    clientName: client.name,
-    clientEmail: client.primary_email,
-    clientCompany: client.company,
+  const result = await ensurePdf<InvoiceRow>({
+    table: "invoices",
+    id: invoiceId,
+    bucket: INVOICE_BUCKET,
+    clientId: (invoice) => invoice.client_id,
+    render: async (invoice, client) =>
+      renderInvoicePdf({
+        number: invoice.number,
+        title: invoice.title,
+        amount_cents: invoice.amount_cents,
+        currency: invoice.currency,
+        status: invoice.status,
+        issued_at: invoice.issued_at,
+        due_at: invoice.due_at,
+        notes: invoice.notes,
+        clientName: client.name,
+        clientEmail: client.primary_email,
+        clientCompany: client.company,
+      }),
   });
 
-  const storagePath = `${client.id}/${invoice.id}.pdf`;
-  const upload = await uploadPrivatePdf(INVOICE_BUCKET, storagePath, pdfBytes);
-  if (!upload.ok) return { ok: false, error: upload.error };
-
-  const { data: updated, error: updateError } = await supabase
-    .from("invoices")
-    .update({
-      storage_path: storagePath,
-      view_token: viewToken,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", invoiceId)
-    .select("*")
-    .single();
-
-  if (updateError || !updated) {
-    return { ok: false, error: updateError?.message ?? "Update failed." };
-  }
-
-  return { ok: true, invoice: updated, client, viewToken };
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    invoice: result.row,
+    client: result.client,
+    viewToken: result.viewToken,
+  };
 }
 
 export async function getPdfBytesForView(

@@ -12,6 +12,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
 import { ContactForm } from "./components/contact-form";
 import { env } from "@/lib/env";
 import { routes } from "@/lib/routes";
@@ -66,6 +67,7 @@ const faqs: Faq[] = [
         <Link
           href={routes.pricing}
           className="text-primary underline underline-offset-4"
+          data-umami-event="pricing_click:contact_faq"
         >
           pricing page
         </Link>
@@ -180,13 +182,44 @@ export default function ContactPage() {
             })}
           </div>
 
-          <div className="rounded-xl border-2 border-border bg-background p-6 shadow-md md:p-8">
-            <ContactForm calendlyUrl={calendlyUrl} />
+          <div className="space-y-6">
+            {calendlyUrl ? (
+              <div className="rounded-xl border-2 border-border bg-card p-5 shadow-md">
+                <div className="flex items-start gap-4">
+                  <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20">
+                    <Calendar className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-display text-lg">
+                      Book a free scoping call
+                    </p>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Skip the form and pick a time that works for you.
+                    </p>
+                    <Button
+                      asChild
+                      variant="outline"
+                      className="mt-3 w-full sm:w-auto"
+                    >
+                      <Link
+                        href="#calendly-embed"
+                        data-umami-event="calendly_prompt_click"
+                      >
+                        Schedule now
+                      </Link>
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            <div className="rounded-xl border-2 border-border bg-background p-6 shadow-md md:p-8">
+              <ContactForm calendlyUrl={calendlyUrl} />
+            </div>
           </div>
         </div>
 
         {calendlyUrl ? (
-          <div className="mt-12 w-full">
+          <div id="calendly-embed" className="mt-12 w-full scroll-mt-24">
             <p className="mb-4 font-mono text-xs uppercase tracking-[0.35em] text-muted-foreground">
               Or book directly
             </p>

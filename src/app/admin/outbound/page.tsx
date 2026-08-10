@@ -9,6 +9,8 @@ import { getAdminToolLinks } from "@/lib/admin/config";
 import { listCheckedChecklistKeys } from "@/lib/admin/loops/queries";
 import { INSTANTLY_PREFLIGHT_ITEMS } from "@/lib/admin/loops/rules/runbook-setup";
 import {
+  countLeadsByCampaignStatus,
+  isCampaignStatusFilter,
   LEAD_CANDIDATE_STATUSES,
   listLeadCandidates,
   type LeadCandidateStatus,
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
 export default async function AdminOutboundPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filter?: string }>;
+  searchParams: Promise<{ filter?: string; campaign?: string }>;
 }) {
   const params = await searchParams;
   const filter =
@@ -30,13 +32,26 @@ export default async function AdminOutboundPage({
     (LEAD_CANDIDATE_STATUSES as readonly string[]).includes(params.filter)
       ? (params.filter as LeadCandidateStatus)
       : "all";
+  const campaign =
+    params.campaign && isCampaignStatusFilter(params.campaign)
+      ? params.campaign
+      : "all";
 
   const tools = getAdminToolLinks();
-  const [{ rows, error }, checklist, approved] = await Promise.all([
-    listLeadCandidates(filter === "all" ? undefined : { status: filter }),
-    listCheckedChecklistKeys("instantly-preflight"),
-    listLeadCandidates({ status: "approved" }),
-  ]);
+  const [{ rows, error }, checklist, approved, campaignCounts] =
+    await Promise.all([
+      listLeadCandidates(
+        filter === "all" && campaign === "all"
+          ? undefined
+          : {
+              status: filter === "all" ? undefined : filter,
+              campaign: campaign === "all" ? undefined : campaign,
+            },
+      ),
+      listCheckedChecklistKeys("instantly-preflight"),
+      listLeadCandidates({ status: "approved" }),
+      countLeadsByCampaignStatus(),
+    ]);
 
   const exportReady = (approved.error ? [] : approved.rows).filter(
     (row) => row.email,
@@ -52,9 +67,14 @@ export default async function AdminOutboundPage({
             import cold lists into Listmonk.
           </p>
         </div>
-        <Button asChild size="sm" variant="outline">
-          <Link href="/admin/outbound/map">Map</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link href="/admin/outbound/map">Map</Link>
+          </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/admin/outbound/suppression">Suppression</Link>
+          </Button>
+        </div>
       </div>
 
       <section className="space-y-3 rounded-lg border border-border bg-card px-4 py-5">
@@ -79,6 +99,7 @@ export default async function AdminOutboundPage({
           <OutboundReviewList
             rows={rows}
             filter={filter === "all" ? "all" : filter}
+            campaign={campaign === "all" ? "all" : campaign}
           />
         )}
       </section>
@@ -110,6 +131,27 @@ export default async function AdminOutboundPage({
               Open Instantly ↗
             </a>
           </Button>
+        </div>
+
+        <div className="flex flex-wrap gap-4 pt-2 text-sm">
+          <span className="text-muted-foreground">
+            Exported:{" "}
+            <span className="font-medium text-foreground">
+              {campaignCounts.error ? "—" : campaignCounts.exported}
+            </span>
+          </span>
+          <span className="text-muted-foreground">
+            Sent:{" "}
+            <span className="font-medium text-foreground">
+              {campaignCounts.error ? "—" : campaignCounts.sent}
+            </span>
+          </span>
+          <span className="text-muted-foreground">
+            Replied:{" "}
+            <span className="font-medium text-foreground">
+              {campaignCounts.error ? "—" : campaignCounts.replied}
+            </span>
+          </span>
         </div>
 
         <details className="pt-2">

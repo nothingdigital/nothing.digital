@@ -3,11 +3,16 @@ import {
   updateLeadEmailAction,
 } from "@/app/admin/outbound/actions";
 import { AdminFilterChip } from "@/components/admin/admin-form";
+import { OutboundCampaignButtons } from "@/components/admin/outbound-campaign-buttons";
 import { OutboundPersonalizationPanel } from "@/components/admin/outbound-personalization-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { LeadCandidateRow } from "@/lib/admin/outbound/queries";
+import {
+  CAMPAIGN_STATUS_FILTERS,
+  type CampaignStatusFilter,
+  type LeadCandidateRow,
+} from "@/lib/admin/outbound/queries";
 
 const FILTERS = [
   { key: "all", label: "All" },
@@ -18,28 +23,57 @@ const FILTERS = [
   { key: "suppressed", label: "Suppressed" },
 ] as const;
 
+const CAMPAIGN_FILTERS: { key: CampaignStatusFilter | "all"; label: string }[] =
+  [
+    { key: "all", label: "All campaign" },
+    { key: "exported", label: "Exported" },
+    { key: "not_sent", label: "Not sent" },
+    { key: "sent", label: "Sent" },
+    { key: "replied", label: "Replied" },
+  ];
+
+function campaignHref(
+  filter: string,
+  campaign: CampaignStatusFilter | "all",
+): string {
+  const url = new URL("/admin/outbound", "http://localhost");
+  if (filter !== "all") url.searchParams.set("filter", filter);
+  if (campaign !== "all") url.searchParams.set("campaign", campaign);
+  return `${url.pathname}${url.search}`;
+}
+
 export function OutboundReviewList({
   rows,
   filter,
+  campaign = "all",
 }: {
   rows: LeadCandidateRow[];
   filter: string;
+  campaign?: CampaignStatusFilter | "all";
 }) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {FILTERS.map((item) => (
-          <AdminFilterChip
-            key={item.key}
-            href={
-              item.key === "all"
-                ? "/admin/outbound"
-                : `/admin/outbound?filter=${item.key}`
-            }
-            label={item.label}
-            active={filter === item.key}
-          />
-        ))}
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          {FILTERS.map((item) => (
+            <AdminFilterChip
+              key={item.key}
+              href={campaignHref(item.key, campaign)}
+              label={item.label}
+              active={filter === item.key}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {CAMPAIGN_FILTERS.map((item) => (
+            <AdminFilterChip
+              key={item.key}
+              href={campaignHref(filter, item.key)}
+              label={item.label}
+              active={campaign === item.key}
+            />
+          ))}
+        </div>
       </div>
 
       {rows.length === 0 ? (
@@ -59,6 +93,21 @@ export function OutboundReviewList({
                     <p className="font-medium">{row.name}</p>
                     <Badge variant="secondary">{row.score}</Badge>
                     <Badge variant="outline">{row.status}</Badge>
+                    {row.exported_at ? (
+                      <Badge variant="outline" className="font-normal">
+                        exported
+                      </Badge>
+                    ) : null}
+                    {row.sent_at ? (
+                      <Badge variant="outline" className="font-normal">
+                        sent
+                      </Badge>
+                    ) : null}
+                    {row.replied_at ? (
+                      <Badge variant="outline" className="font-normal">
+                        replied
+                      </Badge>
+                    ) : null}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {row.website ? (
@@ -139,6 +188,16 @@ export function OutboundReviewList({
                   </Button>
                 </form>
               </div>
+
+              {row.status === "approved" ? (
+                <div className="mt-3">
+                  <OutboundCampaignButtons
+                    leadId={row.id}
+                    sentAt={row.sent_at}
+                    repliedAt={row.replied_at}
+                  />
+                </div>
+              ) : null}
 
               <OutboundPersonalizationPanel
                 leadId={row.id}

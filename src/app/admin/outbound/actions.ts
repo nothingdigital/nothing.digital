@@ -13,10 +13,12 @@ import {
   insertLeadFromMap,
   LEAD_CANDIDATE_STATUSES,
   listDoNotContact,
+  removeDoNotContact,
   updateLeadCandidate,
   type LeadCandidateStatus,
 } from "@/lib/admin/outbound/queries";
 import { MAP_HOME } from "@/lib/leads/places";
+import { getServiceRoleClient } from "@/lib/supabase/server";
 import { outboundPersonalizationSchema } from "@/lib/ai/types";
 
 const mapLeadSchema = z.object({
@@ -110,6 +112,53 @@ export async function updateLeadEmailAction(formData: FormData): Promise<void> {
     status: email ? "ready" : "needs_email",
   });
   if (error) throw new Error(error);
+
+  revalidatePath("/admin/outbound");
+}
+
+export async function removeDoNotContactAction(
+  formData: FormData,
+): Promise<void> {
+  await requireAdmin();
+
+  const value = String(formData.get("email_or_domain") ?? "").trim();
+  if (!value) throw new Error("Value required.");
+
+  const { error } = await removeDoNotContact(value);
+  if (error) throw new Error(error);
+
+  revalidatePath("/admin/outbound/suppression");
+  revalidatePath("/admin/outbound");
+}
+
+export async function markLeadCampaignAction(
+  formData: FormData,
+): Promise<void> {
+  await requireAdmin();
+
+  const id = String(formData.get("id") ?? "").trim();
+  const field = String(formData.get("field") ?? "").trim();
+  if (!id || (field !== "sent" && field !== "replied")) {
+    throw new Error("Lead id and campaign field required.");
+  }
+
+  const supabase = getServiceRoleClient();
+  if (!supabase) throw new Error("Supabase is not configured.");
+
+  const patch: { updated_at: string; sent_at?: string; replied_at?: string } = {
+    updated_at: new Date().toISOString(),
+  };
+  if (field === "sent") {
+    patch.sent_at = new Date().toISOString();
+  } else {
+    patch.replied_at = new Date().toISOString();
+  }
+
+  const { error } = await supabase
+    .from("lead_candidates")
+    .update(patch)
+    .eq("id", id);
+  if (error) throw new Error(error.message);
 
   revalidatePath("/admin/outbound");
 }

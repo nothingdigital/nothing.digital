@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   WORK_SORTS,
   compareWorkItems,
+  daysOverdue,
   effectiveInvoiceStatus,
   formatCents,
   isAssetEnv,
@@ -16,6 +17,7 @@ import {
   isWorkSort,
   isWorkStatus,
   openBalanceCents,
+  summarizeInvoiceAging,
   truncateText,
 } from "./client-ops";
 
@@ -94,6 +96,47 @@ describe("effectiveInvoiceStatus", () => {
     expect(effectiveInvoiceStatus({ status: "sent", due_at: null }, now)).toBe(
       "sent",
     );
+  });
+});
+
+describe("invoice aging", () => {
+  const now = new Date("2026-08-09T12:00:00.000Z");
+  const daysAgo = (n: number) =>
+    new Date(now.getTime() - n * 24 * 60 * 60 * 1000).toISOString();
+
+  it("computes whole days overdue or null", () => {
+    expect(daysOverdue({ status: "sent", due_at: daysAgo(10) }, now)).toBe(10);
+    expect(daysOverdue({ status: "sent", due_at: daysAgo(0) }, now)).toBeNull();
+    expect(
+      daysOverdue({ status: "paid", due_at: daysAgo(10) }, now),
+    ).toBeNull();
+    expect(daysOverdue({ status: "overdue", due_at: null }, now)).toBeNull();
+  });
+
+  it("counts same-day past-due as 1 day", () => {
+    const earlierToday = new Date(now.getTime() - 60 * 1000).toISOString();
+    expect(daysOverdue({ status: "sent", due_at: earlierToday }, now)).toBe(1);
+  });
+
+  it("summarizes open invoices into aging buckets", () => {
+    const buckets = summarizeInvoiceAging(
+      [
+        { amount_cents: 1000, status: "sent", due_at: null },
+        { amount_cents: 2000, status: "sent", due_at: daysAgo(10) },
+        { amount_cents: 4000, status: "overdue", due_at: daysAgo(45) },
+        { amount_cents: 8000, status: "sent", due_at: daysAgo(90) },
+        { amount_cents: 16000, status: "paid", due_at: daysAgo(90) },
+        { amount_cents: 32000, status: "void", due_at: daysAgo(90) },
+      ],
+      now,
+    );
+
+    expect(buckets.map((b) => [b.key, b.count, b.amountCents])).toEqual([
+      ["current", 1, 1000],
+      ["1-30", 1, 2000],
+      ["31-60", 1, 4000],
+      ["61+", 1, 8000],
+    ]);
   });
 });
 

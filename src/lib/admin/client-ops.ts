@@ -21,6 +21,16 @@ export const INVOICE_STATUSES = [
 
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
+export const QUOTE_STATUSES = [
+  "draft",
+  "sent",
+  "accepted",
+  "expired",
+  "void",
+] as const;
+
+export type QuoteStatus = (typeof QUOTE_STATUSES)[number];
+
 export const ASSET_TYPES = [
   "website",
   "app",
@@ -75,6 +85,10 @@ export function isBillingModel(value: string): value is BillingModel {
 
 export function isInvoiceStatus(value: string): value is InvoiceStatus {
   return isOneOf(INVOICE_STATUSES, value);
+}
+
+export function isQuoteStatus(value: string): value is QuoteStatus {
+  return isOneOf(QUOTE_STATUSES, value);
 }
 
 export function isAssetType(value: string): value is AssetType {
@@ -154,6 +168,64 @@ export function effectiveInvoiceStatus(
   if (status === "overdue") return "overdue";
   if (invoice.due_at && new Date(invoice.due_at) < now) return "overdue";
   return status;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whole days past due, or null when the invoice is not overdue. */
+export function daysOverdue(
+  invoice: { status: string; due_at: string | null },
+  now: Date = new Date(),
+): number | null {
+  if (effectiveInvoiceStatus(invoice, now) !== "overdue" || !invoice.due_at) {
+    return null;
+  }
+  const due = new Date(invoice.due_at);
+  if (Number.isNaN(due.getTime())) return null;
+  return Math.max(1, Math.floor((now.getTime() - due.getTime()) / DAY_MS));
+}
+
+export type AgingBucket = {
+  key: "current" | "1-30" | "31-60" | "61+";
+  label: string;
+  count: number;
+  amountCents: number;
+};
+
+/** Open (non-paid/void) invoices grouped into aging buckets. Mixed currencies summed as-is — ponytail: USD shop. */
+export function summarizeInvoiceAging(
+  invoices: Array<{
+    amount_cents: number;
+    status: string;
+    due_at: string | null;
+  }>,
+  now: Date = new Date(),
+): AgingBucket[] {
+  const buckets: AgingBucket[] = [
+    { key: "current", label: "Current", count: 0, amountCents: 0 },
+    { key: "1-30", label: "1–30 days", count: 0, amountCents: 0 },
+    { key: "31-60", label: "31–60 days", count: 0, amountCents: 0 },
+    { key: "61+", label: "61+ days", count: 0, amountCents: 0 },
+  ];
+  for (const invoice of invoices) {
+    const status = effectiveInvoiceStatus(invoice, now);
+    if (status === "paid" || status === "void") continue;
+    const days = daysOverdue(invoice, now);
+    const bucket =
+      days === null
+        ? // Stored "overdue" without a parseable due date — not "current".
+          status === "overdue"
+          ? buckets[1]
+          : buckets[0]
+        : days <= 30
+          ? buckets[1]
+          : days <= 60
+            ? buckets[2]
+            : buckets[3];
+    bucket.count += 1;
+    bucket.amountCents += invoice.amount_cents;
+  }
+  return buckets;
 }
 
 export function formatCents(

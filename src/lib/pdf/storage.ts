@@ -1,6 +1,7 @@
 import { getServiceRoleClient } from "@/lib/supabase/server";
 
 export const INVOICE_BUCKET = "invoices";
+export const QUOTE_BUCKET = "quotes";
 export const DOCUMENT_BUCKET = "documents";
 
 export async function uploadPrivatePdf(

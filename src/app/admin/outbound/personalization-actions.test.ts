@@ -12,6 +12,10 @@ vi.mock("@/lib/admin/outbound/queries", () => ({
   updateLeadCandidate: (...args: unknown[]) => updateLeadCandidate(...args),
   addDoNotContact: vi.fn(),
   importLeadCandidates: vi.fn(),
+  findLeadByPlaceId: vi.fn(),
+  insertLeadFromMap: vi.fn(),
+  listDoNotContact: vi.fn(),
+  removeDoNotContact: vi.fn(),
 }));
 
 vi.mock("@/lib/admin/outbound/parse-csv", () => ({
