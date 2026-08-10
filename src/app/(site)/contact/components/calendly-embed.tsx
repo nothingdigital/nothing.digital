@@ -16,6 +16,7 @@ declare global {
         resize?: boolean;
       }) => void;
     };
+    umami?: { track: (name: string) => void };
   }
 }
 
@@ -30,6 +31,7 @@ function buildEmbedUrl(url: string): string {
 // ponytail: initInlineWidget({ resize: true }) grows with content; plain iframes stay fixed and double-scroll.
 export function CalendlyEmbed({ url }: CalendlyEmbedProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const trackedRef = useRef(false);
   const embedUrl = buildEmbedUrl(url);
 
   function mountWidget() {
@@ -42,6 +44,11 @@ export function CalendlyEmbed({ url }: CalendlyEmbedProps) {
       parentElement: parent,
       resize: true,
     });
+
+    if (!trackedRef.current) {
+      trackedRef.current = true;
+      window.umami?.track("calendly_open");
+    }
   }
 
   useEffect(mountWidget, [embedUrl]);

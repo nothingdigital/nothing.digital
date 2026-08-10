@@ -16,6 +16,7 @@ export const routes = {
   },
   about: "/about",
   pricing: "/pricing",
+  now: "/now",
   blog: {
     index: "/blog",
     post: (slug: string) => `/blog/${slug}`,

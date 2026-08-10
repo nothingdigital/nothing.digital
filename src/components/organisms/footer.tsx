@@ -18,9 +18,10 @@ const serviceLinks = [
 
 const companyLinks = [
   { label: "Services", href: routes.services.index },
-  { label: "Pricing", href: routes.pricing },
+  { label: "Pricing", href: routes.pricing, event: "pricing_click:footer" },
   { label: "About", href: routes.about },
   { label: "Blog", href: routes.blog.index },
+  { label: "Now", href: routes.now },
   { label: "Contact", href: routes.contact },
 ];
 
@@ -35,7 +36,7 @@ function FooterColumn({
   links,
 }: {
   title: string;
-  links: Array<{ label: string; href: string }>;
+  links: Array<{ label: string; href: string; event?: string }>;
 }) {
   return (
     <div>
@@ -48,6 +49,7 @@ function FooterColumn({
             <Link
               href={link.href}
               className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              {...(link.event ? { "data-umami-event": link.event } : {})}
             >
               {link.label}
             </Link>

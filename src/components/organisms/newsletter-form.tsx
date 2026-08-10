@@ -66,6 +66,7 @@ export function NewsletterForm() {
           type="submit"
           disabled={status === "loading"}
           className="min-h-11 w-full sm:w-auto sm:self-end"
+          data-umami-event="newsletter_submit"
         >
           {status === "loading" ? "Subscribing..." : "Subscribe"}
         </Button>

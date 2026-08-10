@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { brandConfig } from "@/brand";
 import { ServicePageTemplate } from "@/components/templates/service-page";
 import { serviceSlugs, type ServiceSlug } from "@/lib/routes";
 import {
@@ -41,15 +42,22 @@ export async function generateMetadata({
   const service = getService(slug);
   if (!service) return {};
 
+  const keywords = [service.title, ...service.features]
+    .map((term) => term.replace(/\.$/, ""))
+    .join(", ");
+
   return {
+    metadataBase: new URL(brandConfig.url),
     title: service.title,
     description: service.description,
+    keywords,
     alternates: { canonical: service.href },
     openGraph: {
       title: service.title,
       description: service.description,
       url: service.href,
       type: "website",
+      images: [brandConfig.assets.ogDefault],
     },
   };
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { LoopList, RecentlyClosedLoops } from "@/components/admin/loop-list";
 import { OpsBriefPanel } from "@/components/admin/ops-brief-panel";
+import { StaleLeadNudgeButton } from "@/components/admin/stale-lead-nudge";
 import { UmamiStatsPanel } from "@/components/admin/umami-stats-panel";
 import { listClients } from "@/lib/admin/client-ops-queries";
 import { loadTodayLoopCollection } from "@/lib/admin/loops/load-today";
@@ -160,23 +161,26 @@ export default async function AdminIndexPage() {
             {staleLeads.map((lead) => (
               <li
                 key={`${lead.kind}:${lead.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm"
+                className="space-y-2 rounded-lg border border-border bg-card px-4 py-3 text-sm"
               >
-                <p className="font-medium text-foreground">
-                  {lead.label}{" "}
-                  <span className="font-normal text-muted-foreground">
-                    · {lead.kind} · {lead.status}
-                  </span>
-                </p>
-                <p className="text-muted-foreground">
-                  {lead.ageDays}d untouched{" "}
-                  <Link
-                    href={lead.href}
-                    className="text-primary underline-offset-4 hover:underline"
-                  >
-                    Open
-                  </Link>
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium text-foreground">
+                    {lead.label}{" "}
+                    <span className="font-normal text-muted-foreground">
+                      · {lead.kind} · {lead.status}
+                    </span>
+                  </p>
+                  <p className="text-muted-foreground">
+                    {lead.ageDays}d untouched{" "}
+                    <Link
+                      href={lead.href}
+                      className="text-primary underline-offset-4 hover:underline"
+                    >
+                      Open
+                    </Link>
+                  </p>
+                </div>
+                <StaleLeadNudgeButton id={lead.id} kind={lead.kind} />
               </li>
             ))}
           </ul>

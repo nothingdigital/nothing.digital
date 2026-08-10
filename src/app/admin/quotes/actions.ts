@@ -4,12 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdmin } from "@/lib/admin/auth";
+import { sendQuoteToClient } from "@/lib/admin/quotes-send";
 import {
   createQuote,
   ensureQuotePdf,
   getQuote,
   updateQuote,
-  updateQuoteSentEmailedAt,
   updateQuoteStatus,
 } from "@/lib/admin/quotes-queries";
 import {
@@ -17,8 +17,6 @@ import {
   nextInvoiceNumber,
 } from "@/lib/admin/client-ops-queries";
 import { isQuoteStatus } from "@/lib/admin/client-ops";
-import { env } from "@/lib/env";
-import { sendQuoteSentEmail } from "@/lib/quotes/send-quote-email";
 
 function formString(formData: FormData, key: string): string {
   return String(formData.get(key) ?? "").trim();
@@ -133,42 +131,14 @@ export async function sendQuoteEmailAction(
 ): Promise<void> {
   await requireAdmin();
 
-  const generated = await ensureQuotePdf(quoteId);
-  if (!generated.ok) {
-    throw new Error(generated.error);
-  }
-
-  const siteUrl =
-    env.public.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ??
-    "https://nothing.digital";
-  const viewUrl = `${siteUrl}/v/${generated.viewToken}`;
-
-  const sent = await sendQuoteSentEmail({
-    to: generated.client.primary_email,
-    clientName: generated.client.name,
-    number: generated.quote.number,
-    title: generated.quote.title,
-    amount_cents: generated.quote.amount_cents,
-    currency: generated.quote.currency,
-    expires_at: generated.quote.expires_at,
-    viewUrl,
-  });
-
+  const sent = await sendQuoteToClient(quoteId);
   if (!sent.ok) {
     throw new Error(sent.error);
   }
 
-  const stamped = await updateQuoteSentEmailedAt(quoteId);
   revalidatePath("/admin/quotes");
   revalidatePath(`/admin/quotes/${quoteId}/edit`);
   revalidatePath(`/admin/clients/${clientId}`);
-
-  if (!stamped.ok) {
-    console.warn(
-      "[sendQuoteEmailAction] email sent but stamp failed:",
-      stamped.error,
-    );
-  }
 }
 
 export async function updateQuoteStatusAction(

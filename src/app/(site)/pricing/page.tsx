@@ -79,7 +79,9 @@ export default function PricingPage() {
             size="lg"
             className="w-full shadow-[0_10px_40px_-12px_hsl(var(--primary)/0.55)] sm:w-auto"
           >
-            <Link href={routes.contact}>Book a free scoping call</Link>
+            <Link href={routes.contact} data-umami-event="pricing_click:now">
+              Book a free scoping call
+            </Link>
           </Button>
         </div>
       </SectionContainer>

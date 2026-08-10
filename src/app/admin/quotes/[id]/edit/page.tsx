@@ -104,7 +104,7 @@ export default async function AdminEditQuotePage({
             className="max-w-xl"
           >
             <Button type="submit" variant="outline">
-              Email quote
+              Send to client
             </Button>
           </form>
         ) : null}

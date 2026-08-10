@@ -66,6 +66,9 @@ export function Navigation() {
                 key={link.href}
                 href={link.href}
                 className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:text-primary"
+                {...(link.href === "/pricing"
+                  ? { "data-umami-event": "pricing_click:nav" }
+                  : {})}
               >
                 {link.label}
               </Link>
@@ -109,6 +112,9 @@ export function Navigation() {
                     href={link.href}
                     className="block min-h-11 py-2 font-mono text-sm uppercase tracking-widest text-muted-foreground hover:text-foreground"
                     onClick={() => setIsOpen(false)}
+                    {...(link.href === "/pricing"
+                      ? { "data-umami-event": "pricing_click:nav_mobile" }
+                      : {})}
                   >
                     {link.label}
                   </Link>

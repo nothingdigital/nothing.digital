@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { SectionContainer } from "@/components/atoms/section-container";
+import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Accessibility Statement",
@@ -80,7 +82,14 @@ export default function AccessibilityPage() {
                 className="text-foreground underline underline-offset-4 hover:text-primary/80"
               >
                 hello@nothing.digital
-              </a>
+              </a>{" "}
+              or through our{" "}
+              <Link
+                href={routes.contact}
+                className="text-foreground underline underline-offset-4 hover:text-primary/80"
+              >
+                contact form
+              </Link>
               . We welcome feedback and will do our best to address issues
               promptly.
             </p>

@@ -61,6 +61,7 @@ export default function ServicesPage() {
               description={service.description}
               icon={<service.icon className="h-6 w-6" />}
               href={service.href}
+              slug={service.slug}
             />
           ))}
         </div>
